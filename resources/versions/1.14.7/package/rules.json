@@ -543,7 +543,7 @@
             "title": "Middleman fuse time",
             "blurb": "How long it takes for the middleman to fuse cells.",
             "default": 420000,
-            "tested": true,
+            "tested": false,
             "choices": [
                 [
                     1000,

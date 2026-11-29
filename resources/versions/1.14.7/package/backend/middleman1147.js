@@ -12,6 +12,7 @@ const argVal = (name) => {
 
 const ROOT = path.resolve(argVal('--dir') || path.join(__dirname, '..'));
 const gameRules = require('./game-rules1147').create(ROOT);
+const fuseTime = Math.max(gameRules.settings.middleman_fuse_time ?? 420000, 1000);
 const TOKEN='TOKEN_CELL_EXCHANGE';
 
 const clone=x=>JSON.parse(JSON.stringify(x));
@@ -36,7 +37,7 @@ function normalize(inv,now){
   if(slots.has(d.SlotID))throw error('Duplicate fusion slot requires repair');slots.add(d.SlotID);
   i.instanceId=TOKEN+':'+d.SlotID;
 
-  const end = Math.min(Date.parse(d.EndTime), now + gameRules.settings.middleman_fuse_time);
+  const end = Math.min(Date.parse(d.EndTime), now + fuseTime);
   if (end !== Date.parse(d.EndTime)) d.EndTime = new Date(end).toISOString();
 
   i.itemData=JSON.stringify(d);
@@ -90,7 +91,7 @@ function create(ctx,options={}){
     ops.push('save:'+hash(d.ExchangeID+'\n'+Date.parse(d.EndTime)));
    }
 
-   d.EndTime = new Date(Math.min(Date.parse(d.EndTime), now() + gameRules.settings.middleman_fuse_time)).toISOString();
+   d.EndTime = new Date(Math.min(Date.parse(d.EndTime), now() + fuseTime)).toISOString();
    i.itemData=JSON.stringify(d);
   }
   for(let n=0;n<b.removeInstancedItems.length;n++){
