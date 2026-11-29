@@ -1,8 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Slot identity and replay handling adapted from the working 1.6.2 middleman09.
 'use strict';
+
 const crypto=require('crypto');
-const TOKEN='TOKEN_CELL_EXCHANGE',MAX_MS=420000;
+const path = require('path');
+const args = process.argv.slice(2);
+const argVal = (name) => {
+  const i = args.indexOf(name);
+  return i >= 0 ? args[i + 1] : undefined;
+};
+
+const ROOT = path.resolve(argVal('--dir') || path.join(__dirname, '..'));
+const gameRules = require('./game-rules1147').create(ROOT);
+const TOKEN='TOKEN_CELL_EXCHANGE';
+
 const clone=x=>JSON.parse(JSON.stringify(x));
 const hash=x=>crypto.createHash('sha256').update(x).digest('hex');
 const SKU=slot=>'mega1147_exchange_slot_'+slot;
@@ -24,7 +35,10 @@ function normalize(inv,now){
  for(const i of inv.instancedItems){if(i.catalogId!==TOKEN)continue;const d=data(i);
   if(slots.has(d.SlotID))throw error('Duplicate fusion slot requires repair');slots.add(d.SlotID);
   i.instanceId=TOKEN+':'+d.SlotID;
-  const end=Math.min(Date.parse(d.EndTime),now+MAX_MS);if(end!==Date.parse(d.EndTime))d.EndTime=new Date(end).toISOString();
+
+  const end = Math.min(Date.parse(d.EndTime), now + gameRules.settings.middleman_fuse_time);
+  if (end !== Date.parse(d.EndTime)) d.EndTime = new Date(end).toISOString();
+
   i.itemData=JSON.stringify(d);
  }
  return inv;
@@ -75,7 +89,9 @@ function create(ctx,options={}){
     if(Date.parse(d.EndTime)>Date.parse(h.EndTime))throw error('Cannot delay a fusion');
     ops.push('save:'+hash(d.ExchangeID+'\n'+Date.parse(d.EndTime)));
    }
-   d.EndTime=new Date(Math.min(Date.parse(d.EndTime),now()+MAX_MS)).toISOString();i.itemData=JSON.stringify(d);
+
+   d.EndTime = new Date(Math.min(Date.parse(d.EndTime), now() + gameRules.settings.middleman_fuse_time)).toISOString();
+   i.itemData=JSON.stringify(d);
   }
   for(let n=0;n<b.removeInstancedItems.length;n++){
    const i=b.removeInstancedItems[n],id=typeof i==='string'?i:i?.instanceId;
@@ -127,4 +143,4 @@ function create(ctx,options={}){
  }
  return{handle};
 }
-module.exports={create,data,normalize,TOKEN,MAX_MS,SKU};
+module.exports = {create, data, normalize, TOKEN, SKU };
