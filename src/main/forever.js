@@ -16,6 +16,7 @@ const crypto = require('crypto');
 const { spawn } = require('child_process');
 const { ipcMain } = require('electron');
 const P = require('./paths');
+const JC = require('./joincode');   // DF-ARGDATA: the one check for join codes and town addresses
 
 const FV = 'forever';
 const BEAT_MS = 5000, HOST_BEAT_MS = 10000;
@@ -543,6 +544,7 @@ async function ask() {
   S.season = r.season || S.season;
   if (r.action === 'full' || r.action === 'gone') { S.wantWorld = null; S.phase = 'off'; await returnCharacter(); throw new Error((r.why || 'that world is not available') + '. Press Play Infinite to join a world with room.'); }
   vpsBackend = (r.world && r.world.backend) || (r.backend) || '';   // DF-VPS
+  if (vpsBackend && !JC.townAddress(vpsBackend)) { vpsBackend = ''; S.wantWorld = null; S.phase = 'off'; await returnCharacter(); push(); throw new Error('the Forever service sent an address this launcher does not accept'); }   // DF-ARGDATA
   if (vpsBackend) { try { fs.unlinkSync(path.join(dataDir(), 'travel_pending.json')); } catch {} }   // DF-VPS (report 371): a leftover travel note from a LAN join must not trigger a bring-home at the end of a server session
   if (vpsBackend && character) { const c = character; character = null; clearInterval(checkpointTimer); await vpsImport(vpsBackend, c.record).catch(e => log('character import: ' + e.message, true)); try { await api('POST', '/v1/forever/character/release', { season: c.season, lease: c.lease }); } catch {} }   // checked out before we knew: give it back untouched (DF-VPS-IMPORT: after the one-time import)
   if (r.action === 'join') { S.world = r.world; await startJoin(r.world); }
@@ -552,13 +554,15 @@ async function ask() {
 }
 
 async function startJoin(world) {
+  const joinArg = JC.joinCode(world && world.code);   // DF-ARGDATA
+  if (!joinArg) { S.phase = 'off'; push(); throw new Error('the Forever service sent a join code this launcher does not accept'); }
   S.phase = 'joining'; S.role = 'player'; push();
   gameSince = Date.now();
   log(`joining ${world.hostName}'s world (${world.code})`);
   placeRecord('join');
   const script = path.join(toolsDir(), 'lan-join-1147.ps1');
   if (vpsBackend) killStaleJoinProxy();   // DF-VPS-KEEPOWN: the join below keeps this PC's servers, so only an old join helper is cleared
-  ctx.runner.runVisible(FV + ':join', 'join', script, ['-Code', `'${world.code.replace(/'/g, "''")}'`], 'Dauntless Forever - in a world (keep open)', { closeWhenDone: true, env: Object.assign(ENV(), vpsBackend ? { DF_KEEP_OWN: '1' } : {}, (is25() || vpsBackend) ? { DF_NO_TRAVEL: '1' } : {}), cwd: dir() })   // DF-VPS: the VPS owns the character   /* DF-VPS-KEEPOWN (Oct 28): opening the game never closes the hunt servers or the town this PC runs for others */
+  ctx.runner.runVisible(FV + ':join', 'join', script, ['-Code', joinArg], 'Dauntless Forever - in a world (keep open)', { closeWhenDone: true, env: Object.assign(ENV(), vpsBackend ? { DF_KEEP_OWN: '1' } : {}, (is25() || vpsBackend) ? { DF_NO_TRAVEL: '1' } : {}), cwd: dir() })   // DF-VPS: the VPS owns the character   /* DF-VPS-KEEPOWN (Oct 28): opening the game never closes the hunt servers or the town this PC runs for others */
     .then(() => {
       if (S.helper && S.phase === 'hosting') { S.ownGame = false; log('your game closed; Ramsgate keeps running on this PC for everyone (Play Infinite to go back in)'); push(); return; }   /* DF-TOWN-KEEP (Addison, Oct 28): this PC took the town over: the game closing does not end the town */
       if (S.phase !== 'off') stop('the game closed');
@@ -734,12 +738,14 @@ async function playAway() {
   return playInOwnWorld();   // the director put you in your own world, or nobody else is hosting one with room
 }
 function startAwayJoin(world) {
+  const joinArg = JC.joinCode(world && world.code);   // DF-ARGDATA
+  if (!joinArg) throw new Error('the Forever service sent a join code this launcher does not accept');
   placeRecord('join');
   try { fs.unlinkSync(path.join(dataDir(), 'migrate_successor.txt')); } catch {}
   try { fs.unlinkSync(path.join(dataDir(), 'join-failover.txt')); } catch {}
   S.away = { host: world.host, hostName: world.hostName || '', code: world.code }; S.ownGame = true; push();
   log(`opening your game in ${world.hostName}'s world (your own world keeps running here)`);
-  ctx.runner.runVisible(FV + ':ownjoin', 'join', path.join(toolsDir(), 'lan-join-1147.ps1'), ['-Code', `'${String(world.code).replace(/'/g, "''")}'`], 'Dauntless Forever - your game (keep open)', { closeWhenDone: true, env: Object.assign(ENV(), { DF_KEEP_OWN: '1' }, (is25() || vpsBackendOf()) ? { DF_NO_TRAVEL: '1' } : {}), cwd: dir() })   // DF-VPS: the VPS owns the character   /* DF25-NOTRAVEL: in 2.5 the character always lives on the box, by definition of the mode */
+  ctx.runner.runVisible(FV + ':ownjoin', 'join', path.join(toolsDir(), 'lan-join-1147.ps1'), ['-Code', joinArg], 'Dauntless Forever - your game (keep open)', { closeWhenDone: true, env: Object.assign(ENV(), { DF_KEEP_OWN: '1' }, (is25() || vpsBackendOf()) ? { DF_NO_TRAVEL: '1' } : {}), cwd: dir() })   // DF-VPS: the VPS owns the character   /* DF25-NOTRAVEL: in 2.5 the character always lives on the box, by definition of the mode */
     .then(() => { S.ownGame = false; S.away = null; clearTimeout(awayTimer); api('POST', '/v1/forever/leaveWorld', {}).catch(() => {}); if (S.helper && S.phase === 'hosting') log('your game closed; your world keeps running (Play Infinite to go back in)'); push(); });
   ctx.runner.runHidden(FV + ':clientattach', 'attach', coreTool('clientAttach'), ['-Dll', coreBin('client')], (line) => {
     if (/^DFSTATUS ready/.test(line)) { S.clientDll = true; log('your game is ready to follow a host change'); }
@@ -766,7 +772,7 @@ function awayBeatLoop() {
 function playInOwnWorld() {
   if (!S.helper || S.phase !== 'hosting') throw new Error('Host Mode is not running');
   if (ctx.runner.isRunning(FV + ':ownjoin')) throw new Error('your game is already open');
-  const code = vpsBackend ? vpsBackend : joinCode();   // DF-VPS
+  const code = JC.joinCode(vpsBackend ? vpsBackend : joinCode());   // DF-VPS   DF-ARGDATA: checked
   if (!code) throw new Error('no join code yet');
   if (!vpsBackend) placeRecord('join');
   if (vpsBackend) { for (const f of ['migrate_successor.txt', 'join-failover.txt']) { try { fs.unlinkSync(path.join(dataDir(), f)); } catch {} } }   // DF-VPS: the host's own game plays on the VPS backend like everyone else; never fall over to this PC's own backend (that is another character)
@@ -780,7 +786,7 @@ function playInOwnWorld() {
   ctx.runner.runHidden(FV + ':clientattach', 'attach', coreTool('clientAttach'), ['-Dll', coreBin('client')], (line) => {
     if (/^DFSTATUS ready/.test(line)) { S.clientDll = true; log('your game is ready to follow a host change'); }
   }, { env: ENV(), cwd: dir() });
-  ctx.runner.runVisible(FV + ':ownjoin', 'join', path.join(toolsDir(), 'lan-join-1147.ps1'), ['-Code', `'${code.replace(/'/g, "''")}'`], 'Dauntless Forever - your game in your world (keep open)', { closeWhenDone: true, env: Object.assign(ENV(), { DF_KEEP_OWN: '1' }, (is25() || vpsBackend) ? { DF_NO_TRAVEL: '1' } : {}), cwd: dir() })   // DF-VPS: keep this PC's own server copies (the town), no travel   /* DF25-NOTRAVEL */
+  ctx.runner.runVisible(FV + ':ownjoin', 'join', path.join(toolsDir(), 'lan-join-1147.ps1'), ['-Code', code], 'Dauntless Forever - your game in your world (keep open)', { closeWhenDone: true, env: Object.assign(ENV(), { DF_KEEP_OWN: '1' }, (is25() || vpsBackend) ? { DF_NO_TRAVEL: '1' } : {}), cwd: dir() })   // DF-VPS: keep this PC's own server copies (the town), no travel   /* DF25-NOTRAVEL */
     .then(() => { S.ownGame = false; try { fs.unlinkSync(path.join(dataDir(), 'migrate_successor.txt')); } catch {} if (S.helper && S.phase === 'hosting') log('your game closed; your world keeps running (Play Infinite to go back in)'); else if (!S.helper && S.phase !== 'off') stop('the game closed'); push(); });
   return Promise.resolve();
 }
@@ -1071,6 +1077,7 @@ async function follow(go, away) {
   if (standby && !standby.adopted) { if (standby.procs) for (const p of standby.procs) { try { p.kill(); } catch {} } try { ctx.runner.killTree(FV + ':standby'); } catch {} standby = null; S.role = 'player'; }
   try {
     const node = await ctx.nodeFor();
+    if (!JC.townAddress(go.code)) throw new Error('address not accepted');   // DF-ARGDATA
     const [ip, port] = String(go.code).split(':');
     // the join proxy that lan-join started points at the old host; restart it at the new one (the game keeps running)
     await new Promise((res) => {
@@ -1181,7 +1188,7 @@ async function fetchTowns25() {
     const host = String(t.join || '').split(':')[0];
     const relay = relays.find((x) => x.host === host); const id = relay ? String(relay.id || relay.name || relay.host) : '';
     return { region: String(t.region || ''), join: String(t.join || ''), players: Number(t.players) || 0, tick: Number(t.tick) || 0, up: !!t.up, home: !!t.home, ago: Number(t.ago) || 0, ping: id && pings[id] !== undefined ? Number(pings[id]) : null, relayName: relay ? String(relay.name || '') : '' };
-  }).filter((t) => t.region && t.join.includes(':'));
+  }).filter((t) => t.region && t.join.includes(':') && JC.townAddress(t.join));   // DF-ARGDATA: a town whose address is not address:port is not offered
   S.towns = towns25; S.townsAt = Date.now(); S.anyTown = pickTown25('ANY'); push();
   return towns25;
 }
@@ -1326,6 +1333,8 @@ async function play25() {
   } catch (e) { S.phase = 'off'; S.is25 = false; S.town = null; push(); throw e; }
 }
 async function startJoin25(town) {
+  const joinArg = JC.townAddress(town && town.join);   // DF-ARGDATA
+  if (!joinArg) throw new Error('the town address is not one this launcher accepts');
   S.phase = 'joining'; S.role = 'player'; push();
   gameSince = Date.now();
   log(`joining the ${town.region} Ramsgate (${town.join}${town.ping != null ? ', ' + town.ping + ' ms' : ''})`);
@@ -1334,7 +1343,7 @@ async function startJoin25(town) {
   for (const f of ['join-proxy.json', (manifest() || {}).goFile || 'client_go.txt', 'remote_hunts_take.json']) { try { fs.unlinkSync(path.join(dataDir(), f)); } catch {} }
   lastTake = '';
   const script = path.join(toolsDir(), 'lan-join-1147.ps1');
-  ctx.runner.runVisible(FV + ':join', 'join', script, ['-Code', `'${town.join.replace(/'/g, "''")}'`], 'Dauntless Forever - in Ramsgate (keep open)', { closeWhenDone: true, env: Object.assign(ENV(), { DF_NO_TRAVEL: '1', DF_KEEP_OWN: '1' }), cwd: dir() })
+  ctx.runner.runVisible(FV + ':join', 'join', script, ['-Code', joinArg], 'Dauntless Forever - in Ramsgate (keep open)', { closeWhenDone: true, env: Object.assign(ENV(), { DF_NO_TRAVEL: '1', DF_KEEP_OWN: '1' }), cwd: dir() })
     .then(() => { if (S.phase !== 'off') stop('the game closed'); });
   // the client side goes into the game once its window is up: it travels the game when the key of a hunt it is in moves
   ctx.runner.runHidden(FV + ':clientattach', 'attach', coreTool('clientAttach'), ['-Dll', coreBin('client')], (line) => {
@@ -1551,8 +1560,10 @@ function unzip(zipFile, into) {
 async function killLeftovers() {
   const d = dir().replace(/'/g, "''");
   let n = 0;
-  await new Promise((res) => { try { const ps = spawn('powershell.exe', ['-NoProfile', '-Command', `$n = 0; Get-CimInstance Win32_Process | Where-Object { $_.ProcessId -ne ${process.pid} -and (($_.CommandLine -and $_.CommandLine.IndexOf('${d}', [StringComparison]::OrdinalIgnoreCase) -ge 0) -or ($_.ExecutablePath -and $_.ExecutablePath.StartsWith('${d}', [StringComparison]::OrdinalIgnoreCase)) -or ($_.Name -eq 'Dauntless-Win64-Shipping.exe' -and $_.CommandLine -match '(^|\s)-server(\s|$)')) } | ForEach-Object { try { Stop-Process -Id $_.ProcessId -Force -ErrorAction Stop; $n++ } catch {} }; Write-Output $n`], { windowsHide: true }); let out = ''; ps.stdout.on('data', (b) => { out += b; }); ps.on('exit', () => { n = parseInt(out, 10) || 0; res(); }); ps.on('error', res); setTimeout(res, 15000); } catch { res(); } });
+  await new Promise((res) => { try { const ps = spawn('powershell.exe', ['-NoProfile', '-Command', `$n = 0; $all = @(Get-CimInstance Win32_Process); $by = @{}; foreach ($p in $all) { $by[[int]$p.ProcessId] = $p }; $all | Where-Object { $pp = $by[[int]$_.ParentProcessId]; $_.ProcessId -ne ${process.pid} -and (($_.CommandLine -and $_.CommandLine.IndexOf('${d}', [StringComparison]::OrdinalIgnoreCase) -ge 0) -or ($_.ExecutablePath -and $_.ExecutablePath.StartsWith('${d}', [StringComparison]::OrdinalIgnoreCase)) -or ($_.Name -eq 'Dauntless-Win64-Shipping.exe' -and $_.CommandLine -match '(^|\\s)-server(\\s|$)' -and ((-not $pp) -or ($pp.CreationDate -gt $_.CreationDate) -or ($pp.CommandLine -and $pp.CommandLine.IndexOf('${d}', [StringComparison]::OrdinalIgnoreCase) -ge 0)))) } | ForEach-Object { try { Stop-Process -Id $_.ProcessId -Force -ErrorAction Stop; $n++ } catch {} }; Write-Output $n`], { windowsHide: true }); let out = ''; ps.stdout.on('data', (b) => { out += b; }); ps.on('exit', () => { n = parseInt(out, 10) || 0; res(); }); ps.on('error', res); setTimeout(res, 15000); } catch { res(); } });
   if (n) { log('closed ' + n + ' leftover Forever program(s)'); await new Promise((r) => setTimeout(r, 1500)); }
+  // DF-KILLFIX (Nov 29): the markers of a run that is gone (a dead pid in them made the next start refuse or wait)
+  for (const f of ['wanted.json', 'server_hunt.json', 'server_huntsonly.json', 'server.json', 'remote_hunts_stop']) { try { fs.unlinkSync(path.join(dataDir(), f)); } catch {} }
   return n;
 }
 async function setup(progress) {

@@ -26,6 +26,7 @@ const crypto = require('crypto');
 const { ipcMain, Notification } = require('electron');
 const P = require('./paths');
 const settings = require('./settings');
+const JC = require('./joincode');   // DF-ARGDATA: the one check for join codes
 const V = require('./versions');   // V.online(v): each version's host/join scripts, relay file and backend port (Oct 17)
 
 const RAW = 'https://raw.githubusercontent.com/addison2k/DauntlessForever/main/';
@@ -301,11 +302,13 @@ async function answerJoin(r) {
 
 // ------------------------------------------------------------------ join side
 function startJoin(versionId, code, w) {
+  code = JC.joinCode(code);   // DF-ARGDATA
+  if (!code) throw new Error('The host sent a join code this launcher does not accept.');
   const v = ctx.byId(versionId);
   if (!v) throw new Error('This version is not installed.');
   const script = V.online(v).joinPath;
   if (!v.package || !fs.existsSync(script)) throw new Error('This version has no join script yet. Update its server files.');
-  ctx.runner.runVisible(versionId + ':join', 'join', script, ['-Code', `'${code.replace(/'/g, "''")}'`], `Dauntless ${versionId} - joining a friend`, { closeWhenDone: true })   // DF-JOINCLOSE: 'You are in X's game' clears when the game closes
+  ctx.runner.runVisible(versionId + ':join', 'join', script, ['-Code', code], `Dauntless ${versionId} - joining a friend`, { closeWhenDone: true })   // DF-JOINCLOSE: 'You are in X's game' clears when the game closes
     .then(() => { if (gameWith && gameWith.since === since) gameWith = null; push(); });
   const since = Date.now();
   gameWith = w ? { host: w.host, hostName: w.hostName, version: versionId, since, public: !!w.public } : null;
@@ -506,7 +509,8 @@ async function poll() {
       if (a) {
         const w = waitingJoin; waitingJoin = null;
         call('POST', '/v1/join/done', { reqId: a.reqId }).catch(() => {});
-        if (a.code) { ctx.log(`Friends: joining ${w.hostName}...`); try { startJoin(w.version, a.code, w); } catch (e) { lastError = e.message; } }
+        if (a.code && !JC.joinCode(a.code)) { ctx.log('Friends: join answer not accepted (code not in the address form).'); if (w.fromSearch) w.failed = 'join code not accepted'; else lastError = 'The host sent a join code this launcher does not accept.'; }   // DF-ARGDATA
+        else if (a.code) { ctx.log(`Friends: joining ${w.hostName}...`); try { startJoin(w.version, a.code, w); } catch (e) { lastError = e.message; } }
         else if (w.fromSearch) w.failed = a.error || 'not let in';      // Play online: try the next game
         else lastError = a.error || 'The host did not let you in.';
       } else if (Date.now() - waitingJoin.since > (waitingJoin.fromSearch ? 45000 : 150000)) {

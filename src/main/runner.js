@@ -80,18 +80,49 @@ function anyRunning() { return [...running.entries()].map(([id, r]) => ({ id, ki
 // DF-JOINCLOSE (Oct 21): opts.closeWhenDone closes the window by itself when the script ends normally (joining a
 // friend: the game closed, the player is home again); it still waits for Enter when the script stopped with an error
 // (Fail = exit 1) so the reason can be read.
+// DF-ARGDATA (Nov 29): the script path, its arguments and the window title reach the window as data (environment
+// values), never as command text. args: '-Name' alone is a switch, '-Name', 'value' is a named value; anything else is
+// refused. Nothing here goes through cmd.exe, and the two PowerShell command texts below are fixed.
+function psParams(args) {
+  const out = {};
+  const a = Array.isArray(args) ? args : [];
+  for (let i = 0; i < a.length; i++) {
+    const n = String(a[i]);
+    if (!/^-[A-Za-z][A-Za-z0-9]{0,40}$/.test(n)) throw new Error('script argument not accepted');
+    const next = i + 1 < a.length ? String(a[i + 1]) : null;
+    if (next !== null && !/^-[A-Za-z]/.test(next)) {
+      if (next.length > 400 || /[\x00-\x1F\x7F]/.test(next)) throw new Error('script argument not accepted');
+      out[n.slice(1)] = next; i++;
+    } else out[n.slice(1)] = true;
+  }
+  return out;
+}
+function cleanTitle(t) {
+  return String(t == null ? '' : t).replace(/[^\x20-\x7E]/g, ' ').replace(/["`$&|<>^%]/g, '').replace(/\s+/g, ' ').trim().slice(0, 120) || 'Dauntless Forever';
+}
+// what the visible window runs: fixed text, it reads its work from DF_RUN_* and forgets them before the script starts
+const RUN_INNER = [
+  "$dfS = $env:DF_RUN_SCRIPT; $dfJ = $env:DF_RUN_PARAMS; $dfC = $env:DF_RUN_CLOSE; $dfT = $env:DF_RUN_TITLE",
+  "foreach ($dfN in 'DF_RUN_SCRIPT', 'DF_RUN_PARAMS', 'DF_RUN_CLOSE', 'DF_RUN_TITLE', 'DF_RUN_INNER') { Remove-Item -LiteralPath ('Env:' + $dfN) -ErrorAction SilentlyContinue }",
+  "try { if ($dfT) { $Host.UI.RawUI.WindowTitle = $dfT } } catch {}",
+  "$global:LASTEXITCODE = 0; $dfOk = $true",
+  "try { if (-not $dfS) { throw 'the launcher gave this window nothing to run' }; $dfP = @{}; foreach ($dfQ in (ConvertFrom-Json $dfJ).PSObject.Properties) { $dfP[$dfQ.Name] = $dfQ.Value }; & $dfS @dfP; if ($dfC -eq '1' -and $LASTEXITCODE -eq 1) { $dfOk = $false } } catch { $dfOk = $false; Write-Host ('ERROR: ' + $_) -ForegroundColor Red } finally { if (-not $dfOk -or $dfC -ne '1') { Write-Host ''; Read-Host 'Finished. Press Enter to close this window' | Out-Null } }",
+].join('; ');
+// the hidden starter: opens the window (a real console: Read-Host, the folder picker), waits for that one process only
+const RUN_OUTER = "$dfW = Start-Process -FilePath 'powershell.exe' -ArgumentList '-NoProfile -ExecutionPolicy Bypass -Command Invoke-Expression $env:DF_RUN_INNER' -PassThru; $null = $dfW.Handle; $dfW.WaitForExit(); exit $dfW.ExitCode";
 function runVisible(id, kind, scriptPath, args, title, opts) {
   return new Promise((resolve) => {
     if (!IS_WIN) { setTimeout(() => resolve(MOCK ? 0 : 1), 1500); return; }
-    // Only single quotes inside the PowerShell command, so it can sit inside cmd's double quotes untouched.
-    // try/finally: even when the script stops with an error, the window waits so the player can read it
-    const psCmd = opts && opts.closeWhenDone
-      ? `$global:LASTEXITCODE = 0; $dfOk = $true; try { & '${scriptPath.replace(/'/g, "''")}' ${args.join(' ')}; if ($LASTEXITCODE -eq 1) { $dfOk = $false } } catch { $dfOk = $false; Write-Host ('ERROR: ' + $_) -ForegroundColor Red } finally { if (-not $dfOk) { Write-Host ''; Read-Host 'Finished. Press Enter to close this window' | Out-Null } }`
-      : `try { & '${scriptPath.replace(/'/g, "''")}' ${args.join(' ')} } catch { Write-Host ('ERROR: ' + $_) -ForegroundColor Red } finally { Write-Host ''; Read-Host 'Finished. Press Enter to close this window' | Out-Null }`;
-    // cmd /c start /wait gives the script a real console (Read-Host, the folder picker) and waits for it.
-    const cmdLine = `cmd.exe /d /c start "${title}" /wait ${PS} -NoProfile -ExecutionPolicy Bypass -Command "${psCmd}"`;
-    const child = spawn('cmd.exe', [cmdLine.slice('cmd.exe '.length)],
-      { windowsHide: false, windowsVerbatimArguments: true, stdio: 'ignore', cwd: (opts && opts.cwd) || path.dirname(path.dirname(scriptPath)), env: scriptEnv(scriptPath, opts) });   // DF-FOREVER: opts.env / opts.cwd; DF-AVTEMP: TEMP inside the data folder
+    let params;
+    try { params = psParams(args); } catch (e) { resolve(1); return; }
+    const env = scriptEnv(scriptPath, opts);   // DF-FOREVER: opts.env / opts.cwd; DF-AVTEMP: TEMP inside the data folder
+    env.DF_RUN_SCRIPT = String(scriptPath);
+    env.DF_RUN_PARAMS = JSON.stringify(params);
+    env.DF_RUN_TITLE = cleanTitle(title);
+    env.DF_RUN_CLOSE = opts && opts.closeWhenDone ? '1' : '0';   // DF-JOINCLOSE
+    env.DF_RUN_INNER = RUN_INNER;
+    const child = spawn(PS, [...PS_ARGS, '-Command', RUN_OUTER],
+      { windowsHide: true, stdio: 'ignore', cwd: (opts && opts.cwd) || path.dirname(path.dirname(scriptPath)), env });
     running.set(id, { kind, child });
     child.on('exit', (code) => { running.delete(id); resolve(code == null ? 1 : code); });
     child.on('error', () => { running.delete(id); resolve(1); });
@@ -171,4 +202,4 @@ function mockPlay(id, kind, onLine, resolve) {
   running.set(id, { kind, child: { pid: 0, exitCode: null, kill() { running.delete(id); } } });
 }
 
-module.exports = { runVisible, runHidden, runStop, killTree, isRunning, anyRunning, clearScriptTemp };
+module.exports = { runVisible, runHidden, runStop, killTree, isRunning, anyRunning, clearScriptTemp, psParams, cleanTitle };   // DF-ARGDATA
