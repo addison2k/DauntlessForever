@@ -40,6 +40,7 @@ app.on('second-instance', () => {
 
 // Opened by Windows at login for Host Mode (Host Mode page: "Start with Windows"): start minimized, then start Host Mode
 const FROM_WINDOWS = process.argv.includes('--hostmode');
+let quitStopping = false, sessionEnding = false;   // DF-QUITSTOP
 let closeOk = false;   // Host Mode was stopped on the way out: the window may close now
 const log = (...a) => { try { fs.appendFileSync(P.launcherLog(), new Date().toISOString() + ' ' + a.join(' ') + '\n'); } catch {} };
 const send = (ch, payload) => { if (win && !win.isDestroyed()) win.webContents.send(ch, payload); };
@@ -172,11 +173,26 @@ function createWindow() {
       if (r === 2) { closeOk = true; try { require('./forever').shutdown(); } catch {} setTimeout(() => { try { win.close(); } catch {} }, 1500); }
       return;
     }
+    // DF-QUITSTOP (Nov 30): Infinite is on: ask, and on yes end the session like Stop Infinite before the window closes.
+    // Windows shutting down or signing out cannot wait for a question: that keeps the old way out (before-quit).
+    const FQ = (() => { try { return require('./forever').quitNeeded(); } catch { return false; } })();
+    if (!closeOk && !sessionEnding && (FQ || quitStopping)) {
+      e.preventDefault();
+      if (quitStopping) return;   // already on the way out
+      const r = dialog.showMessageBoxSync(win, { type: 'question', buttons: [I18N.t('Keep playing'), I18N.t('Close anyway')], defaultId: 0, cancelId: 0,
+        message: I18N.t('Infinite is running.'), detail: I18N.t('Closing the launcher ends your Infinite session. Close anyway?') });
+      if (r === 1) {
+        quitStopping = true;
+        Promise.race([Promise.resolve().then(() => require('./forever').quitStop()), new Promise((res) => setTimeout(res, 60000))]).catch(() => {}).finally(() => { closeOk = true; quitStopping = false; try { win.close(); } catch {} });
+      }
+      return;
+    }
     if (!R.anyRunning().some(r => r.kind === 'play')) return;
     const r = dialog.showMessageBoxSync(win, { type: 'question', buttons: [I18N.t('Keep playing'), I18N.t('Close the launcher anyway')], defaultId: 0, cancelId: 0,
       message: I18N.t('The game is still running.'), detail: I18N.t('The servers it started keep running until the game closes by itself. If something is stuck, use "Stop everything" in the launcher first.') });
     if (r === 0) e.preventDefault();
   });
+  win.on('query-session-end', () => { sessionEnding = true; }); win.on('session-end', () => { sessionEnding = true; });   // DF-QUITSTOP
   win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
 }
 

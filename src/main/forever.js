@@ -1793,4 +1793,23 @@ function hostingNow() {
   if (S.role === 'standby') return { standby: true, isStandby: true, players: S.world ? Number(S.world.players) || 0 : 0 };
   return null;
 }
-module.exports = { init, shutdown, publicState, hostingNow, voiceRoom };
+// DF-QUITSTOP (Nov 30): closing the launcher while Infinite is on ends the session the way Stop Infinite does, instead of
+// leaving the game running with no launcher behind it (no beat, no hunt helper: the hunts this player opens land on other
+// PCs, and a hosting PC leaves hunt servers behind). main.js asks first; a crash or Windows shutting down cannot ask and
+// keeps the old behaviour (shutdown() above).
+function quitNeeded() { return !!(S && S.is25 && S.phase !== 'off' && S.phase !== 'stopping'); }
+async function quitStop() {
+  log('the launcher is closing: ending your Infinite session first (this can take up to half a minute)');
+  // the hunt helper first, while everything else is still up: it withdraws its offer and its hunts move to other PCs
+  const r = remote;
+  remoteHoldUntil = Date.now() + 5 * 60 * 1000;   // the beat loop must not start a new helper while we wait
+  if (r) {
+    stopRemoteHunts();
+    const t0 = Date.now();
+    while (Date.now() - t0 < 15000 && ctx.runner.isRunning(FV + ':remotehunts')) await new Promise((res) => setTimeout(res, 500));
+    try { ctx.runner.killTree(FV + ':remotehunts'); } catch {}
+    for (const p of r.procs) { try { p.kill(); } catch {} }   // the relay client: stopRemoteHunts would do this 12 s later, after the app is gone
+  }
+  await stop('the launcher closed');
+}
+module.exports = { init, shutdown, publicState, hostingNow, voiceRoom, quitNeeded, quitStop };   // DF-QUITSTOP
