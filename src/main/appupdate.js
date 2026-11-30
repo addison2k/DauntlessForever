@@ -16,8 +16,9 @@ const ofs = require('original-fs');   // *.asar files are plain files here
 const { app } = require('electron');
 const P = require('./paths');
 const V = require('./versions');
+const FB = require('./filebox');   // DF-FILEBOX (0.5.0): launcher updates come from the file servers
 
-const URL_OK = /^https:\/\/github\.com\/addison2k\/DauntlessForever\/releases\/download\/[\w.-]+\/[\w.-]+\.asar$/;
+const PATH_OK = /^launcher\/app-\d+(\.\d+){1,3}\.asar$/;   // DF-FILEBOX: a path on the file servers (was a github.com address)
 
 function info() { return global.DF_APP || { builtin: app.getVersion(), version: app.getVersion(), patched: false }; }
 function dir() { const d = path.join(P.dataRoot(), 'app-update'); ofs.mkdirSync(d, { recursive: true }); return d; }
@@ -63,7 +64,7 @@ async function consider(l, log) {
   const me = info();
   if (!l || !l.version || V.cmpVersionStr(String(l.version), me.version) <= 0) return null;
   const a = l.app, ver = String(l.version);
-  const fits = a && app.isPackaged && URL_OK.test(String(a.url || '')) && /^[0-9a-f]{64}$/i.test(String(a.sha256 || '')) &&
+  const fits = a && app.isPackaged && PATH_OK.test(String(a.path || '')) && /^[0-9a-f]{64}$/i.test(String(a.sha256 || '')) &&
     V.cmpVersionStr(me.builtin, String(a.minShell || ver)) >= 0;
   if (!fits) return 'full';
   const c = readCur();
@@ -77,7 +78,7 @@ async function consider(l, log) {
   const file = path.join(d, 'app.asar'), part = file + '.part';
   try {
     log(`launcher ${ver}: downloading the update (${Math.max(1, Math.round((Number(a.size) || 0) / 1048576))} MB)`);
-    await download(a.url, part);
+    await FB.download(a.path, part, ofs);   // DF-FILEBOX
     if (sha(part) !== String(a.sha256).toLowerCase()) throw new Error('the download does not match its checksum');
     try { ofs.rmSync(file, { force: true }); } catch {}
     ofs.renameSync(part, file);

@@ -14,6 +14,7 @@ const crypto = require('crypto');
 const { execFile } = require('child_process');
 const { IS_WIN, MOCK, dataRoot, bundledVersionsDir, ensureDir } = require('./paths');
 const V = require('./versions');
+const FB = require('./filebox');   // DF-FILEBOX (0.5.0): the update list and its files come from the file servers
 
 const RAW = 'https://raw.githubusercontent.com/addison2k/DauntlessForever/main/';
 const INDEX_URL = RAW + 'packages.json';
@@ -97,7 +98,7 @@ async function checkAndApply(registry, onEvent, isBusy, onLauncher, isHeld, opts
   if (MOCK) return results;
   opts = opts || {};
   let index;
-  try { index = JSON.parse(await fetch(INDEX_URL)); }
+  try { index = await FB.getList(dataRoot(), onEvent); }   // DF-FILEBOX: signed list from the file servers (was packages.json on GitHub)
   catch (e) { onEvent('No package update check: ' + e.message); return results; }
   if (index.launcher && onLauncher) { try { onLauncher(index.launcher); } catch {} }
   const tmpRoot = ensureDir(path.join(dataRoot(), 'tmp'));
@@ -107,7 +108,7 @@ async function checkAndApply(registry, onEvent, isBusy, onLauncher, isHeld, opts
   }
   for (const entry of (index.packages || [])) {
     const v = registry.find(x => x.id === entry.id);
-    if (!v || !v.package || !entry.packageVersion || !entry.url || !entry.sha256) continue;
+    if (!v || !v.package || !entry.packageVersion || !entry.path || !entry.sha256) continue;   // DF-FILEBOX: path, not url
     const marker = V.installedPackageVersion(v);
     const have = marker || V.bundledPackageVersion(v) || '';
     const forced = !!(opts.force && opts.force.has(v.id));
@@ -123,7 +124,7 @@ async function checkAndApply(registry, onEvent, isBusy, onLauncher, isHeld, opts
     const dir = path.join(tmpRoot, `${v.id}-${entry.packageVersion}`);
     try {
       onEvent(`${v.id}: downloading server files ${entry.packageVersion}...`);
-      await fetch(entry.url, zip);
+      await FB.download(entry.path, zip);   // DF-FILEBOX
       const h = sha256File(zip);
       if (h !== entry.sha256.toLowerCase()) throw new Error('the downloaded file does not match its checksum');
       fs.rmSync(dir, { recursive: true, force: true });

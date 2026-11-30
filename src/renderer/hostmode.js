@@ -194,3 +194,20 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
+
+// DF-WHEEL (0.5.0, issue 15 item 9): with the pointer over an open menu or dialog, the mouse wheel moved the page behind
+// it (and the menu with it). Over one of those the wheel now only scrolls what is inside it; when that cannot scroll
+// any further (or does not scroll at all) the wheel does nothing instead of reaching the page.
+document.addEventListener('wheel', (e) => {
+  const t = e.target && e.target.closest ? e.target : null;
+  const top = t ? t.closest('.menu, .host-opts, dialog[open]') : null;
+  if (!top || e.ctrlKey || !e.deltaY) return;
+  for (let n = t; n; n = n.parentElement) {
+    const o = getComputedStyle(n).overflowY;
+    if ((o === 'auto' || o === 'scroll') && n.scrollHeight > n.clientHeight + 1) {
+      if (e.deltaY < 0 ? n.scrollTop > 0 : n.scrollTop + n.clientHeight < n.scrollHeight - 1) return;   // it still has room that way
+    }
+    if (n === top) break;
+  }
+  e.preventDefault();
+}, { passive: false });
