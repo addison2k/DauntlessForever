@@ -18,14 +18,14 @@
                      }
                  ],
     "launcher":  {
-                     "version":  "0.4.16",
+                     "version":  "0.4.17",
                      "url":  "https://github.com/addison2k/DauntlessForever/releases/tag/v0.2.10",
-                     "notes":  "Security fix. Close anything Infinite left running now closes leftover servers.",
-                     "date":  "2026-11-29",
+                     "notes":  "Closing the launcher while Infinite is running now asks first, then ends your Infinite session cleanly.",
+                     "date":  "2026-11-30",
                      "app":  {
-                                 "url":  "https://github.com/addison2k/DauntlessForever/releases/download/packages/app-0.4.16.asar",
-                                 "sha256":  "b731867d5b97ddef095c57b475fb322b5e23cf78747e6ed8c0eb830f59045bb4",
-                                 "size":  16054973,
+                                 "url":  "https://github.com/addison2k/DauntlessForever/releases/download/packages/app-0.4.17.asar",
+                                 "sha256":  "94c1f35c3f9b4432097cd896f95380e1adf714a8539c4860e6e9ac3f7ca93dc3",
+                                 "size":  16057677,
                                  "minShell":  "0.2.4"
                              }
                  }
