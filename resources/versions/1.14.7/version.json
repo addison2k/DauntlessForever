@@ -42,7 +42,7 @@
                  },
     "package":  {
                     "dir":  "package",
-                    "packageVersion":  "2026-11-29.2",
+                    "packageVersion":  "2026-11-30",
                     "setup":  "tools/setup.ps1",
                     "uninstallArgs":  [
                                           "-Uninstall"
@@ -98,7 +98,7 @@
                                            },
                                            {
                                                "rel":  "Archon/Content/Paks/zzzzzzzzzzzzzzzz_EventStore1147_P.pak",
-                                               "sha256":  "D0E4659D1E8FDDC024EDC00144A82640FF220DF422CDF0DE1DE413F4325608BA"
+                                               "sha256":  "EBA0D4A925FA04603C69C3C7C3E93CF1A13A45BEAB8DF42F504E5558496269AF"
                                            },
                                            {
                                                "rel":  "Archon/Content/Paks/zzzzzzzzzzzzzzzz_Stylist1147_P.pak",

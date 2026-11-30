@@ -10,11 +10,11 @@
                      },
                      {
                          "id":  "1.14.7",
-                         "packageVersion":  "2026-11-29.2",
-                         "url":  "https://github.com/addison2k/DauntlessForever/releases/download/packages/1.14.7-2026-11-29.2.zip",
-                         "sha256":  "1d3363cd2012090a4b15076680149d590201b6dba2a45fa6a7b26382a8470075",
-                         "date":  "2026-11-29",
-                         "note":  "Rams store: every dye and emote you can use is now for sale (new dyes 50,000, Champion dyes 500,000, Primus 250,000, emotes 25,000 and 75,000), Benson\u0027s Disguise 75,000; the buy window shows the Rams coin"
+                         "packageVersion":  "2026-11-30",
+                         "url":  "https://github.com/addison2k/DauntlessForever/releases/download/packages/1.14.7-2026-11-30.zip",
+                         "sha256":  "54444bdc6e92b42cda5d950f4bad000a52a64c2c637866f67e2efdd1d40766ee",
+                         "date":  "2026-11-30",
+                         "note":  "Rams store: correct pictures for the Deviation, Atomica, Entropy and Primus dyes"
                      }
                  ],
     "launcher":  {

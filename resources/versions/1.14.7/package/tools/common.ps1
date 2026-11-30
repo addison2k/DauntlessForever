@@ -31,7 +31,7 @@ $GamePaks = @(
     # DF-STORE-RAMS-ICON (Oct 25): currency_table row id_currency_event_01 (the Rams store's price label) with the Rams icon and name
     [pscustomobject]@{ Name = 'zzzzzzzzzzzzzzzz_RamsStore1147_P.pak'; Hash = 'A95D6F6DD5ED30D17E2A08E66BE79ED5356505EE06B8C927BC26F4DDC617A86F'; Old = @(); What = 'Rams store price icon' },
     # DF-EVENTSTORE-PICS-1147 (Nov 10): UI/Store/StoreItemsTable with picture rows for Honest Ozz's Event Store and Stylist2k's shop
-    [pscustomobject]@{ Name = 'zzzzzzzzzzzzzzzz_EventStore1147_P.pak'; Hash = 'D0E4659D1E8FDDC024EDC00144A82640FF220DF422CDF0DE1DE413F4325608BA'; Old = @(); What = 'Event store and Stylist2k shop pictures' },
+    [pscustomobject]@{ Name = 'zzzzzzzzzzzzzzzz_EventStore1147_P.pak'; Hash = 'EBA0D4A925FA04603C69C3C7C3E93CF1A13A45BEAB8DF42F504E5558496269AF'; Old = @(); What = 'Event store and Stylist2k shop pictures' },
     # DF-STYLIST-1147 (Nov 10): the Stylist2k town vendor (her own NPC, name card and shop door) and the Reward Cache screen without its advert column
     [pscustomobject]@{ Name = 'zzzzzzzzzzzzzzzz_Stylist1147_P.pak'; Hash = '52ACB03CF433551E014797322DC4295311A238B84BAF26CA8DBE90EF55EDC9E3'; Old = @(); What = 'Stylist2k vendor and her shop screen' },
     # DF-CHARR-1147 (Nov 12): Oops All Charrogg, a Hunting Grounds row under Undervald Defile (Undervald's map, only Firebrand Charrogg Heroic in pairs, night, red ash)
