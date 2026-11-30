@@ -35,6 +35,7 @@ function loadCatalog(){
 const catalogItems=loadCatalog(),catalogById=new Map(catalogItems.map(i=>[i.id,i]));
 // DF-STORE-NAMES-1147: English names from the game's own text for items that have none in catalog-1147.json.
 const extraNames=(()=>{try{const j=JSON.parse(fs.readFileSync(path.join(__dirname,'store-rams1147-names.json'),'utf8'));return j&&typeof j.names==='object'?j.names:{};}catch{return{};}})();
+const PRICE_BY_ID=data&&typeof data.priceById==='object'&&data.priceById?data.priceById:{};
 function build(){
  const out=[],seen=new Set(),rx=(list,flags='')=>(list||[]).map(s=>new RegExp(s,flags));
  const exIds=new Set(data.excludeIds||[]),exIdRx=rx(data.excludeIdPatterns),exNameRx=rx(data.excludeNamePatterns,'i');
@@ -53,7 +54,8 @@ function build(){
    const name=ascii(given||(own?it.name:it.id));   // the names file wins: it also fixes wrong catalog names
    if(exNameRx.some(r=>r.test(name)))continue;
    if(data.onlyWithPicture&&!PICTURES.has(OFFER_PREFIX+it.id.toLowerCase()))continue;   // DF-STORE-PICTURES-1147
-   add({sku:OFFER_PREFIX+it.id.toLowerCase(),name,description:cat.name+'. Costs '+fmt(cat.price)+' Rams.',price:cat.price,tags:tagsFor(cat.tags,it.id),category:cat.key,
+   const over=PRICE_BY_ID[it.id],price=Number.isSafeInteger(over)&&over>=0?over:cat.price;   // DF-STORE-ALLPICS: one price per item
+   add({sku:OFFER_PREFIX+it.id.toLowerCase(),name,description:cat.name+'. Costs '+fmt(price)+' Rams.',price,tags:tagsFor(cat.tags,it.id),category:cat.key,
     label:LABEL,items:[{catalogId:it.id,quantity:1,kind:it.storage==='instance'?'instance':'stack'}]});
   }
  }

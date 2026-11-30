@@ -42,7 +42,7 @@
                  },
     "package":  {
                     "dir":  "package",
-                    "packageVersion":  "2026-11-25.2",
+                    "packageVersion":  "2026-11-29",
                     "setup":  "tools/setup.ps1",
                     "uninstallArgs":  [
                                           "-Uninstall"
@@ -94,11 +94,11 @@
                                            },
                                            {
                                                "rel":  "Archon/Content/Paks/zzzzzzzzzzzzzzzz_RamsStore1147_P.pak",
-                                               "sha256":  "0AD4AE2278F13FA5C27BCE4A1B2090DBC1957D2FE26D1B45A9CD5C2C6B2C97AB"
+                                               "sha256":  "A95D6F6DD5ED30D17E2A08E66BE79ED5356505EE06B8C927BC26F4DDC617A86F"
                                            },
                                            {
                                                "rel":  "Archon/Content/Paks/zzzzzzzzzzzzzzzz_EventStore1147_P.pak",
-                                               "sha256":  "AF8C9C2B0618E57F2A84CE492B4337883FAEE775178CB31893708CF156DE0DED"
+                                               "sha256":  "D0E4659D1E8FDDC024EDC00144A82640FF220DF422CDF0DE1DE413F4325608BA"
                                            },
                                            {
                                                "rel":  "Archon/Content/Paks/zzzzzzzzzzzzzzzz_Stylist1147_P.pak",

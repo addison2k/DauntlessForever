@@ -29,9 +29,9 @@ $GamePaks = @(
     # KombatKing's Item Expiry R1 (AGPL-3.0, source\KombatKing-1147-Oct18-source.zip): Season 11A potions and the Springtide egg token do not expire
     [pscustomobject]@{ Name = 'zzzzzzzzzzzzzzzz_ItemExpiry1147_P.pak'; Hash = 'C71F64758B7B70DC523DA66FCEC47319B330CC8D72E425AC94265FF4C15C029D'; Old = @(); What = 'Item expiry fix (KombatKing)' },
     # DF-STORE-RAMS-ICON (Oct 25): currency_table row id_currency_event_01 (the Rams store's price label) with the Rams icon and name
-    [pscustomobject]@{ Name = 'zzzzzzzzzzzzzzzz_RamsStore1147_P.pak'; Hash = '0AD4AE2278F13FA5C27BCE4A1B2090DBC1957D2FE26D1B45A9CD5C2C6B2C97AB'; Old = @(); What = 'Rams store price icon' },
+    [pscustomobject]@{ Name = 'zzzzzzzzzzzzzzzz_RamsStore1147_P.pak'; Hash = 'A95D6F6DD5ED30D17E2A08E66BE79ED5356505EE06B8C927BC26F4DDC617A86F'; Old = @(); What = 'Rams store price icon' },
     # DF-EVENTSTORE-PICS-1147 (Nov 10): UI/Store/StoreItemsTable with picture rows for Honest Ozz's Event Store and Stylist2k's shop
-    [pscustomobject]@{ Name = 'zzzzzzzzzzzzzzzz_EventStore1147_P.pak'; Hash = 'AF8C9C2B0618E57F2A84CE492B4337883FAEE775178CB31893708CF156DE0DED'; Old = @(); What = 'Event store and Stylist2k shop pictures' },
+    [pscustomobject]@{ Name = 'zzzzzzzzzzzzzzzz_EventStore1147_P.pak'; Hash = 'D0E4659D1E8FDDC024EDC00144A82640FF220DF422CDF0DE1DE413F4325608BA'; Old = @(); What = 'Event store and Stylist2k shop pictures' },
     # DF-STYLIST-1147 (Nov 10): the Stylist2k town vendor (her own NPC, name card and shop door) and the Reward Cache screen without its advert column
     [pscustomobject]@{ Name = 'zzzzzzzzzzzzzzzz_Stylist1147_P.pak'; Hash = '52ACB03CF433551E014797322DC4295311A238B84BAF26CA8DBE90EF55EDC9E3'; Old = @(); What = 'Stylist2k vendor and her shop screen' },
     # DF-CHARR-1147 (Nov 12): Oops All Charrogg, a Hunting Grounds row under Undervald Defile (Undervald's map, only Firebrand Charrogg Heroic in pairs, night, red ash)

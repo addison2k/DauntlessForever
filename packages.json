@@ -10,11 +10,11 @@
                      },
                      {
                          "id":  "1.14.7",
-                         "packageVersion":  "2026-11-25.2",
-                         "url":  "https://github.com/addison2k/DauntlessForever/releases/download/packages/1.14.7-2026-11-25.2.zip",
-                         "sha256":  "9470259d417bf6b560ffebf91a9348dc6d1d2c3169ed3da1dc44cf1568f0239b",
-                         "date":  "2026-11-25",
-                         "note":  "Fix: hunts that would not finish loading since this morning\u0027s update."
+                         "packageVersion":  "2026-11-29",
+                         "url":  "https://github.com/addison2k/DauntlessForever/releases/download/packages/1.14.7-2026-11-29.zip",
+                         "sha256":  "37a2fd3ec1cf217b4dcc01c8cb4f04bfb3ece4e5486a84eda863a8adfbd45f09",
+                         "date":  "2026-11-29",
+                         "note":  "Rams store: every dye and emote you can use is now for sale (new dyes 50,000, Champion dyes 500,000, emotes 25,000 and 75,000), Benson\u0027s Disguise 75,000; the buy window shows the Rams coin"
                      }
                  ],
     "launcher":  {
