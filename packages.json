@@ -18,14 +18,14 @@
                      }
                  ],
     "launcher":  {
-                     "version":  "0.4.15",
+                     "version":  "0.4.16",
                      "url":  "https://github.com/addison2k/DauntlessForever/releases/tag/v0.2.10",
-                     "notes":  "New in Settings: Back up and restore. One file with your saves, builds, chats and your account, for a USB stick or another PC.",
-                     "date":  "2026-11-24",
+                     "notes":  "Security fix. Close anything Infinite left running now closes leftover servers.",
+                     "date":  "2026-11-29",
                      "app":  {
-                                 "url":  "https://github.com/addison2k/DauntlessForever/releases/download/packages/app-0.4.15.asar",
-                                 "sha256":  "227bfa9a11629f9409f2318369a39cbe9d7cfc3bdf956cbd1620eeca5e53034a",
-                                 "size":  16043015,
+                                 "url":  "https://github.com/addison2k/DauntlessForever/releases/download/packages/app-0.4.16.asar",
+                                 "sha256":  "b731867d5b97ddef095c57b475fb322b5e23cf78747e6ed8c0eb830f59045bb4",
+                                 "size":  16054973,
                                  "minShell":  "0.2.4"
                              }
                  }
