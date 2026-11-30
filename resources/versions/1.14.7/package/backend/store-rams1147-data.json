@@ -570,8 +570,9 @@
   "EM_PLAYER_SEATED_00": 75000,
   "EM_PLAYER_SEATED_01": 75000,
   "EM_PLAYER_SONY_BURSTINTOFLAMES_00": 75000,
-  "EM_PLAYER_TRANSLATOR_FIVE_00": 75000
+  "EM_PLAYER_TRANSLATOR_FIVE_00": 75000,
+  "DYE_PURPLE13_DURABLE": 250000
  },
- "priceByIdNote": "Nov 28 (DF-STORE-ALLPICS): one price per item, over its category's price. Dyes added Nov 28: 50,000 Rams; Sunlight Champion (white) and Midnight Champion: 500,000; emotes added Nov 28: 75,000 (the emotes sold before cost the category price, 25,000).",
+ "priceByIdNote": "Nov 28 (DF-STORE-ALLPICS): one price per item, over its category's price. Dyes added Nov 28: 50,000 Rams; Sunlight Champion (white) and Midnight Champion: 500,000; emotes added Nov 28: 75,000 (the emotes sold before cost the category price, 25,000). Nov 29: Primus (special set) 250,000.",
  "excludeIdsNote": "DYE_HP14A_RANGER_03_DURABLE (Perception): its dye row dye_14a_ranger_03 is not in the game's armour_dyeinfo_table, so it never shows on the dye screen."
 }
