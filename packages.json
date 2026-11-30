@@ -18,14 +18,14 @@
                      }
                  ],
     "launcher":  {
-                     "version":  "0.4.17",
+                     "version":  "0.5.0",
                      "url":  "https://github.com/addison2k/DauntlessForever/releases/tag/v0.2.10",
-                     "notes":  "Closing the launcher while Infinite is running now asks first, then ends your Infinite session cleanly.",
+                     "notes":  "The mouse wheel no longer moves the page behind an open menu. Updates now come from the Dauntless Forever servers.",
                      "date":  "2026-11-30",
                      "app":  {
-                                 "url":  "https://github.com/addison2k/DauntlessForever/releases/download/packages/app-0.4.17.asar",
-                                 "sha256":  "94c1f35c3f9b4432097cd896f95380e1adf714a8539c4860e6e9ac3f7ca93dc3",
-                                 "size":  16057677,
+                                 "url":  "https://github.com/addison2k/DauntlessForever/releases/download/packages/app-0.5.0.asar",
+                                 "sha256":  "ccf959d6372f29bcb54415f373613998479f7a85010ea4cfce25344bf6519c29",
+                                 "size":  16067112,
                                  "minShell":  "0.2.4"
                              }
                  }
