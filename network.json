@@ -29,6 +29,12 @@
       "name": "Japan",
       "host": "13.140.77.204",
       "controlPort": 7000
+    },
+    {
+      "id": "sao",
+      "name": "South America (Sao Paulo)",
+      "host": "216.128.172.212",
+      "controlPort": 7000
     }
   ],
   "relay": {
