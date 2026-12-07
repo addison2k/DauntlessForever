@@ -35,6 +35,24 @@
       "name": "South America (Sao Paulo)",
       "host": "216.128.172.212",
       "controlPort": 7000
+    },
+        {
+      "id": "jnb",
+      "name": "Africa (Johannesburg)",
+      "host": "139.84.243.206",
+      "controlPort": 7000
+    },
+    {
+      "id": "del",
+      "name": "India (Delhi)",
+      "host": "139.84.168.72",
+      "controlPort": 7000
+    },
+    {
+      "id": "sgp",
+      "name": "Asia (Singapore)",
+      "host": "45.77.173.196",
+      "controlPort": 7000
     }
   ],
   "relay": {
