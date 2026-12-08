@@ -24,6 +24,18 @@
       "host": "46.250.241.191",
       "controlPort": 7000
     },
+     {
+      "id": "lon",
+      "name": "UK (London)",
+      "host": "192.248.174.69",
+      "controlPort": 7000
+    },
+    {
+      "id": "fra",
+      "name": "EU (Frankfurt)",
+      "host": "45.77.53.253",
+      "controlPort": 7000
+    }
     {
       "id": "jp",
       "name": "Japan",
