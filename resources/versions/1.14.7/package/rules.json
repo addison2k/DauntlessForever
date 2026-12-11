@@ -536,6 +536,24 @@
                     "Drask"
                 ]
             ]
+        },
+        {
+            "key": "middleman_fuse_time",
+            "env": "RULE_MIDDLEMAN_FUSE_TIME",
+            "title": "Middleman fuse time",
+            "blurb": "How long it takes for the middleman to fuse cells.",
+            "default": 420000,
+            "tested": false,
+            "choices": [
+                [
+                    1000,
+                    "1 second"
+                ],
+                [
+                    420000,
+                    "7 minutes"
+                ]
+            ]
         }
     ]
 }
